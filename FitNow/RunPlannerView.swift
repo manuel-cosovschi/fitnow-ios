@@ -118,7 +118,10 @@ struct RunPlannerView: View {
     /// una distancia que el backend va a rechazar.
     private var distanceRange: ClosedRange<Double> {
         guard let limit = limitKm else { return 2...100 }
-        return 1...limit
+        // El tope lo fija el backend. El extremo inferior se calcula a partir de
+        // él para que el rango siga siendo válido aunque algún día baje de 1 km:
+        // un ClosedRange invertido revienta el Slider.
+        return min(1, limit / 2)...limit
     }
 
     private var distanceStep: Double { limitKm == nil ? 1 : 0.5 }
