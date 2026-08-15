@@ -203,13 +203,18 @@ final class EntitlementsService {
 
     /// Manda a validar una transacción de StoreKit 2 y adopta el plan que
     /// devuelve el backend. Devuelve false si el servidor no la aceptó.
+    ///
+    /// Recibe el `VerificationResult` y no la transacción ya desenvuelta porque
+    /// el JWS firmado —lo único que el backend puede verificar contra Apple—
+    /// vive en el resultado de verificación, no en la transacción.
     @discardableResult
     @MainActor
-    func syncApplePurchase(_ transaction: StoreKit.Transaction) async -> Bool {
+    func syncApplePurchase(_ verification: VerificationResult<StoreKit.Transaction>) async -> Bool {
         guard TokenStore.shared.isAuthenticated else { return false }
+        guard case .verified(let transaction) = verification else { return false }
 
         let body = AppleVerifyBody(
-            signedTransaction: transaction.jwsRepresentation,
+            signedTransaction: verification.jwsRepresentation,
             signedRenewalInfo: await Self.renewalInfoJWS(for: transaction)
         )
 
@@ -231,7 +236,7 @@ final class EntitlementsService {
     /// estado de la suscripción, no en la transacción. Es opcional: sin él el
     /// backend asume que la renovación automática sigue activa.
     private static func renewalInfoJWS(for transaction: StoreKit.Transaction) async -> String? {
-        guard let status = try? await transaction.subscriptionStatus else { return nil }
-        return status?.renewalInfo.jwsRepresentation
+        guard let status = await transaction.subscriptionStatus else { return nil }
+        return status.renewalInfo.jwsRepresentation
     }
 }

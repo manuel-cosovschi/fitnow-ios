@@ -180,7 +180,7 @@ extension View {
     }
 }
 
-private struct PremiumSheetItem: Identifiable {
+struct PremiumSheetItem: Identifiable {
     let feature: PremiumFeature
     var id: String { feature.rawValue }
 }

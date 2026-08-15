@@ -59,7 +59,7 @@ final class StoreKitService {
                 let transaction = try checkVerified(verification)
                 // El backend valida el comprobante contra Apple antes de
                 // habilitar nada: si eso falla, la compra no sirve todavía.
-                let synced = await EntitlementsService.shared.syncApplePurchase(transaction)
+                let synced = await EntitlementsService.shared.syncApplePurchase(verification)
                 await transaction.finish()
                 await refreshPurchaseStatus()
                 if !synced {
@@ -102,7 +102,7 @@ final class StoreKitService {
         for await result in Transaction.currentEntitlements {
             guard let transaction = try? checkVerified(result),
                   FNProductID.all.contains(transaction.productID) else { continue }
-            await EntitlementsService.shared.syncApplePurchase(transaction)
+            await EntitlementsService.shared.syncApplePurchase(result)
         }
     }
 
@@ -126,7 +126,7 @@ final class StoreKitService {
         for await result in Transaction.updates {
             guard let transaction = try? checkVerified(result) else { continue }
             if FNProductID.all.contains(transaction.productID) {
-                await EntitlementsService.shared.syncApplePurchase(transaction)
+                await EntitlementsService.shared.syncApplePurchase(result)
             }
             await transaction.finish()
             await refreshPurchaseStatus()
