@@ -51,6 +51,9 @@ largas gratis.
 - [x] Borrado de cuenta desde Perfil (guideline 5.1.1(v)).
 - [x] Términos de uso y política de privacidad dentro de la app.
 - [x] Categoría de App Store: `public.app-category.healthcare-fitness`.
+- [x] Bundle id unificado entre el target, el deep link y el backend.
+- [x] Tests del contrato con el backend: entitlement, catálogo de planes, claves
+      del 402 y bloque de límite de la telemetría.
 
 ### Backend (fitnow-api)
 
@@ -80,10 +83,10 @@ rechaza todos los canjes de compra: es a propósito, porque sin el certificado
 raíz no se puede probar que el comprobante lo firmó Apple.
 
 ⚠️ **`APPLE_BUNDLE_ID` tiene que ser idéntico al `PRODUCT_BUNDLE_IDENTIFIER`
-del target.** Hoy el proyecto usa `com.manuelcosovschi.FitNow`, mientras que el
-esquema de deep link (`CFBundleURLName`) y `APNS_BUNDLE_ID` dicen
-`com.fitnow.app`. Conviene unificarlos antes de publicar; si se cambia el
-bundle id del target, hay que actualizar también esta variable.
+del target.** Ya está unificado en `com.manuelcosovschi.FitNow` — el deep link
+y `APNS_BUNDLE_ID` decían `com.fitnow.app`, lo que además rompía los envíos de
+push. Si algún día se cambia el bundle id del target, hay que actualizar los
+tres lugares a la vez.
 
 ### 2. App Store Connect
 
@@ -108,7 +111,22 @@ bundle id del target, hay que actualizar también esta variable.
       que el plan gratis corre hasta 2 km a propósito.
 - [ ] Capturas: 6.9" y 6.5" como mínimo.
 
-### 3. Antes de subir el binario
+### 3. Probar las compras en el simulador
+
+El archivo `FitNow/FitNow.storekit` tiene los dos productos ya definidos, pero
+no está enganchado a ningún scheme (los schemes de este proyecto no están
+versionados). Para probar comprar sin subir nada a App Store Connect:
+
+**Product → Scheme → Edit Scheme → Run → Options → StoreKit Configuration →
+`FitNow.storekit`**
+
+Con eso StoreKit responde local y el flujo completo —comprar, canjear contra el
+backend, restaurar— se puede ejercitar en el simulador. Ojo: los comprobantes
+de la configuración local no los firma Apple, así que el backend los va a
+marcar como `unverified`; funciona porque fuera de producción eso se acepta a
+propósito.
+
+### 4. Antes de subir el binario
 
 - [ ] Subir `MARKETING_VERSION` y `CURRENT_PROJECT_VERSION` (hoy 1.0 / 1).
 - [ ] Probar la compra en sandbox de punta a punta: comprar → verificar que el
@@ -117,7 +135,7 @@ bundle id del target, hay que actualizar también esta variable.
       corrida se guarda cortada en 2 km.
 - [ ] Probar el borrado de cuenta.
 
-### 4. Play Store
+### 5. Play Store
 
 **No hay app Android todavía.** Los repos son `fitnow-api`, `fitnow-ios` y
 `fitnow-web`; `fitnow_app` está vacío. El backend ya quedó listo para cuando
