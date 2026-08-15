@@ -57,6 +57,14 @@ final class CoachIAService {
                         continuation.finish()
                         return
                     }
+                    // El chat va detrás del candado, pero la suscripción puede
+                    // vencerse o darse de baja con la pantalla abierta. Sin este
+                    // caso el mensaje se manda y no pasa nada más.
+                    if status == 402 {
+                        continuation.yield("[PREMIUM_REQUIRED]")
+                        continuation.finish()
+                        return
+                    }
                     guard status == 200 else {
                         continuation.finish()
                         return
