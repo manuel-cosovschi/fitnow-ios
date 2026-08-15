@@ -2,8 +2,12 @@ import SwiftUI
 
 struct MainTabView: View {
     @EnvironmentObject private var auth: AuthViewModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var messagesVM  = MessagesViewModel()
+    // Red de contención: si alguna pantalla pide algo premium sin manejarlo,
+    // el 402 del backend abre igual el paywall desde acá.
+    @State private var paywallFeature: PremiumFeature?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -50,6 +54,20 @@ struct MainTabView: View {
                 .tag(5)
         }
         .tint(.fnBlue)
-        .task { await messagesVM.load() }
+        .task {
+            await messagesVM.load()
+            await EntitlementsService.shared.refresh()
+        }
+        // Al volver del fondo puede haber cambiado la suscripción (se renovó,
+        // se canceló, se compró en otro dispositivo).
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await EntitlementsService.shared.refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .premiumRequired)) { note in
+            guard paywallFeature == nil else { return }
+            paywallFeature = PremiumFeature.from(apiKey: note.userInfo?["feature"] as? String) ?? .aiCoach
+        }
+        .premiumPaywall(feature: $paywallFeature)
     }
 }

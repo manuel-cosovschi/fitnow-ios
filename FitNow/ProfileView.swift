@@ -3,6 +3,10 @@ import Combine
 
 struct ProfileView: View {
     @EnvironmentObject private var auth: AuthViewModel
+    @State private var entitlements = EntitlementsService.shared
+    @State private var showDeleteConfirm = false
+    @State private var deleting = false
+    @State private var deleteError: String?
 
     private var initials: String {
         let parts = (auth.user?.name ?? "").split(separator: " ").prefix(2)
@@ -153,9 +157,11 @@ struct ProfileView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("FitNow+")
                                     .font(.system(size: 15, weight: .semibold))
-                                Text(StoreKitService.shared.isPlusActive ? "Suscripción activa" : "Desbloquear funciones premium")
+                                Text(entitlements.isPremium
+                                     ? "Suscripción activa"
+                                     : "Coach IA y running sin límite de distancia")
                                     .font(.system(size: 12))
-                                    .foregroundColor(StoreKitService.shared.isPlusActive ? .fnGreen : .fnSlate)
+                                    .foregroundColor(entitlements.isPremium ? .fnGreen : .fnSlate)
                             }
                         }
                     }
@@ -189,9 +195,14 @@ struct ProfileView: View {
                 // ── Información de la app ──
                 Section("Información") {
                     NavigationLink {
-                        TermsView()
+                        LegalDocView(doc: .terms)
                     } label: {
-                        Label("Términos y condiciones", systemImage: "doc.text")
+                        Label("Términos de uso", systemImage: "doc.text")
+                    }
+                    NavigationLink {
+                        LegalDocView(doc: .privacy)
+                    } label: {
+                        Label("Política de privacidad", systemImage: "hand.raised")
                     }
                     HStack {
                         Label("Versión", systemImage: "info.circle")
@@ -220,9 +231,62 @@ struct ProfileView: View {
                         }
                     }
                 }
+
+                // ── Borrar cuenta ──
+                // App Store 5.1.1(v): si la app deja crear una cuenta, tiene que
+                // dejar borrarla desde adentro.
+                Section {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if deleting {
+                                ProgressView()
+                            } else {
+                                Label("Borrar mi cuenta", systemImage: "trash")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(deleting)
+                } footer: {
+                    Text("Se eliminan tus datos personales y tus conversaciones con el Coach. Si tenés una suscripción activa, cancelala también desde Ajustes de tu cuenta de Apple: borrar la cuenta no la da de baja.")
+                        .font(.system(size: 11))
+                }
             }
             .navigationTitle("Mi perfil")
             .navigationBarTitleDisplayMode(.large)
+            .task { await entitlements.refresh() }
+            .confirmationDialog("¿Borrar tu cuenta?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button("Borrar definitivamente", role: .destructive) { deleteAccount() }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Esta acción no se puede deshacer.")
+            }
+            .alert("No se pudo borrar", isPresented: Binding(
+                get: { deleteError != nil }, set: { if !$0 { deleteError = nil } }
+            )) {
+                Button("OK", role: .cancel) { deleteError = nil }
+            } message: {
+                Text(deleteError ?? "")
+            }
+        }
+    }
+
+    private func deleteAccount() {
+        deleting = true
+        Task { @MainActor in
+            defer { deleting = false }
+            do {
+                let _: SimpleOK = try await APIClient.shared.request(
+                    "account/me", method: "DELETE", authorized: true
+                )
+                auth.logout()
+            } catch {
+                deleteError = error.localizedDescription
+            }
         }
     }
 }
@@ -347,52 +411,6 @@ private struct AppSettingsView: View {
         }
         .navigationTitle("Preferencias")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// MARK: - Terms
-private struct TermsView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Group {
-                    termSection(title: "1. Aceptación de los términos",
-                        body: "Al usar FitNow, aceptás estos términos y condiciones de uso. Si no estás de acuerdo con alguna parte, por favor no uses la aplicación.")
-                    termSection(title: "2. Uso del servicio",
-                        body: "FitNow es una plataforma para conectar usuarios con proveedores de actividades físicas. El servicio se ofrece tal como está, sin garantías de disponibilidad continua.")
-                    termSection(title: "3. Inscripciones y pagos",
-                        body: "Las inscripciones a actividades son gestionadas a través de la plataforma. Los pagos se procesan directamente con cada proveedor. FitNow no se responsabiliza por disputas de pago entre usuarios y proveedores.")
-                    termSection(title: "4. Privacidad de datos",
-                        body: "Tus datos personales (nombre, email) se usan únicamente para autenticación y personalización dentro de la app. No compartimos tu información con terceros sin consentimiento.")
-                    termSection(title: "5. Cancelaciones",
-                        body: "Podés cancelar tu inscripción a una actividad desde la sección 'Mis inscripciones'. Las políticas de reembolso dependen de cada proveedor.")
-                    termSection(title: "6. Modificaciones",
-                        body: "FitNow se reserva el derecho de modificar estos términos en cualquier momento. Te notificaremos de cambios importantes a través de la aplicación.")
-                }
-                .padding(.horizontal, 20)
-
-                Text("Última actualización: marzo 2026")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 8)
-                    .padding(.bottom, 40)
-            }
-            .padding(.top, 20)
-        }
-        .navigationTitle("Términos y condiciones")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func termSection(title: String, body: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-            Text(body)
-                .font(.system(size: 14))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 }
 

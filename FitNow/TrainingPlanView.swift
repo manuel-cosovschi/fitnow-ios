@@ -67,6 +67,8 @@ struct TrainingPlanHubView: View {
     @StateObject private var vm = TrainingPlanViewModel()
     @State private var showGenerate = false
     @State private var appeared = false
+    @State private var paywallFeature: PremiumFeature?
+    @State private var entitlements = EntitlementsService.shared
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -93,6 +95,7 @@ struct TrainingPlanHubView: View {
                 GeneratePlanView(vm: vm, onCreated: { showGenerate = false })
             }
         }
+        .premiumPaywall(feature: $paywallFeature)
         .onAppear {
             vm.loadPlans()
             vm.loadActive()
@@ -103,21 +106,26 @@ struct TrainingPlanHubView: View {
     // MARK: - CTA
 
     private var generateCTA: some View {
-        Button { showGenerate = true } label: {
+        Button {
+            if entitlements.isPremium { showGenerate = true }
+            else { paywallFeature = .aiTrainingPlan }
+        } label: {
             HStack(spacing: 16) {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.20)).frame(width: 56, height: 56)
-                    Image(systemName: "brain.head.profile")
+                    Image(systemName: entitlements.isPremium ? "brain.head.profile" : "lock.fill")
                         .font(.system(size: 26, weight: .bold)).foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Generar plan con IA")
                         .font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                    Text("Plan semanal personalizado para tu objetivo")
+                    Text(entitlements.isPremium
+                         ? "Plan semanal personalizado para tu objetivo"
+                         : "Parte de FitNow+ — tocá para ver el plan")
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.75))
                 }
                 Spacer()
-                Image(systemName: "sparkles")
+                Image(systemName: entitlements.isPremium ? "sparkles" : "chevron.right")
                     .font(.system(size: 24)).foregroundColor(.white.opacity(0.7))
             }
             .padding(22)

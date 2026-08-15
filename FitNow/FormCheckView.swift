@@ -9,7 +9,14 @@ struct FormCheckView: View {
     @State private var showExercisePicker = false
     @Environment(\.dismiss) private var dismiss
 
+    // Parte de FitNow+: sin plan no se abre la cámara ni se enciende Vision.
     var body: some View {
+        PremiumGate(feature: .aiFormCheck) { camera }
+            .navigationTitle("Form Check")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var camera: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -27,8 +34,6 @@ struct FormCheckView: View {
                 Spacer().frame(height: 40)
             }
         }
-        .navigationTitle("Form Check")
-        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Seleccionar ejercicio", isPresented: $showExercisePicker, titleVisibility: .visible) {
             ForEach(FormExercise.allCases) { ex in
                 Button(ex.rawValue) { service.currentExercise = ex }

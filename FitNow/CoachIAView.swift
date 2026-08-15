@@ -18,7 +18,15 @@ struct CoachIAView: View {
         "¿Cuánto descanso necesito?",
     ]
 
+    // El Coach es parte de FitNow+: sin plan se muestra el candado en vez del chat.
     var body: some View {
+        PremiumGate(feature: .aiCoach) { chat }
+            .navigationTitle("Coach IA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.fnBg, for: .navigationBar)
+    }
+
+    private var chat: some View {
         ZStack {
             Color.fnBg.ignoresSafeArea()
 
@@ -28,9 +36,6 @@ struct CoachIAView: View {
                 inputBar
             }
         }
-        .navigationTitle("Coach IA")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color.fnBg, for: .navigationBar)
         .task {
             await loadHistory()
         }

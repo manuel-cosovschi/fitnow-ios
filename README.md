@@ -19,6 +19,7 @@
 - [Roles de usuario](#roles-de-usuario)
 - [Funcionalidades](#funcionalidades)
 - [Pantallas](#pantallas)
+- [Planes y suscripción](#planes-y-suscripción)
 - [Integración con la API](#integración-con-la-api)
 - [Servicios](#servicios)
 - [Sistema de diseño](#sistema-de-diseño)
@@ -68,8 +69,8 @@ FitNow es una app iOS de fitness con **dark mode nativo**, diseño de alta fidel
 - **Actividades** — explorar, ver detalle, reseñas y feed de novedades por proveedor.
 - **Inscripciones y check-in** — wizard de inscripción + check-in por **código QR** (escaneo y generación).
 - **Pagos** — Stripe, MercadoPago, métodos guardados, reembolsos y suscripción **FitNow+** (StoreKit).
-- **Running** — planner de rutas, navegador GPS con telemetría en vivo, preview de ruta y registro de sesiones.
-- **Gym** — sesiones de gimnasio, planes de entrenamiento y **AI Coach** (chat) + **form-check** asistido por IA.
+- **Running** — planner de rutas, navegador GPS con telemetría en vivo, preview de ruta y registro de sesiones. Gratis hasta 2 km por salida; sin tope con ⭐ FitNow+.
+- **Gym** — sesiones de gimnasio, planes de entrenamiento y **AI Coach** (chat) + **form-check** asistido por IA (⭐ FitNow+).
 - **Gamificación** — XP, badges, ranking e historial.
 - **Analytics** — resúmenes de running y gimnasio, distribución muscular y streaks.
 - **Favoritos, ofertas especiales y mensajería** in-app.
@@ -111,6 +112,66 @@ FitNow es una app iOS de fitness con **dark mode nativo**, diseño de alta fidel
 
 ---
 
+## Planes y suscripción
+
+La app tiene dos planes. El marketplace es gratis; lo que se paga es el Coach IA
+y el running sin tope de distancia.
+
+| | **FitNow** (gratis) | **FitNow+** |
+|---|---|---|
+| Gimnasios, entrenadores y clubes | ✅ | ✅ |
+| Inscripciones, pagos y check-in | ✅ | ✅ |
+| Running | hasta **2 km** por salida | sin límite |
+| Coach IA y análisis con IA | — | ✅ |
+| Rutinas y planes generados con IA | — | ✅ |
+
+El tope del plan gratis está para que se pueda probar el módulo de running de
+verdad antes de decidir si vale la pena pagarlo.
+
+### Cómo funciona el gating
+
+**La app no decide sola quién es premium.** StoreKit dice qué compró el usuario;
+el backend valida el comprobante contra Apple y responde cuál es el plan.
+`EntitlementsService` es la única fuente de verdad dentro de la app:
+
+```swift
+if EntitlementsService.shared.isPremium { … }
+EntitlementsService.shared.runLimitMeters   // 2000 en free, nil en premium
+```
+
+Para bloquear una pantalla entera alcanza con envolverla:
+
+```swift
+var body: some View {
+    PremiumGate(feature: .aiCoach) { chat }
+}
+```
+
+Cuando lo bloqueado es solo una acción, se abre el paywall como hoja:
+
+```swift
+@State private var paywallFeature: PremiumFeature?
+…
+.premiumPaywall(feature: $paywallFeature)
+```
+
+Como red de contención, cualquier `402 PREMIUM_REQUIRED` del backend abre el
+paywall solo, aunque la pantalla que hizo el pedido no lo maneje: `APIClient`
+lo convierte en `APIError.premiumRequired` y publica `.premiumRequired`, que
+escucha `MainTabView`.
+
+### Comprar y restaurar
+
+Después de comprar, el JWS de la transacción va a `POST /subscriptions/apple/verify`
+y recién cuando el backend lo acepta se habilita algo. Si esa llamada falla, la
+compra queda registrada en Apple pero el plan sigue en free y la app lo dice:
+se recupera con **Restaurar compras**, que vuelve a canjear todas las
+transacciones vigentes.
+
+Ver [LANZAMIENTO.md](LANZAMIENTO.md) para el checklist de App Store.
+
+---
+
 ## Integración con la API
 
 La app consume el [backend de FitNow](https://github.com/manuel-cosovschi/fitnow-api) (REST sobre `/api`).
@@ -139,6 +200,7 @@ Capa de servicios (`*Service.swift`) que aísla integraciones y lógica de domin
 | `AppleSignInService` · `BiometricService` | Login federado y Face ID / Touch ID |
 | `PaymentService` · `MercadoPagoService` · `StoreKitService` | Pagos y suscripción FitNow+ |
 | `CoachIAService` · `FormCheckService` | Features de IA |
+| `EntitlementsService` | Plan vigente (free / FitNow+) y canje de compras |
 | `LocationService` · `RunSessionTracker` | GPS y telemetría de running |
 | `HealthKitService` | Sincronización con Salud |
 | `CheckInService` | Check-in por QR |

@@ -40,6 +40,8 @@ struct GymHubView: View {
     @StateObject private var vm = GymHubViewModel()
     @State private var appeared = false
     @State private var showNewSession = false
+    @State private var paywallFeature: PremiumFeature?
+    @State private var entitlements = EntitlementsService.shared
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -69,6 +71,7 @@ struct GymHubView: View {
         .sheet(isPresented: $showNewSession) {
             NavigationStack { StartGymSessionView(onComplete: { vm.fetch() }) }
         }
+        .premiumPaywall(feature: $paywallFeature)
         .onAppear {
             vm.fetch()
             withAnimation(.spring(response: 0.55).delay(0.1)) { appeared = true }
@@ -77,22 +80,29 @@ struct GymHubView: View {
 
     // MARK: - CTA
 
+    // La rutina la arma la IA, así que crear una sesión es parte de FitNow+.
+    // El historial de sesiones anteriores se sigue viendo con cualquier plan.
     private var gymCTA: some View {
-        Button { showNewSession = true } label: {
+        Button {
+            if entitlements.isPremium { showNewSession = true }
+            else { paywallFeature = .aiGymPlan }
+        } label: {
             HStack(spacing: 16) {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.20)).frame(width: 56, height: 56)
-                    Image(systemName: "dumbbell.fill")
+                    Image(systemName: entitlements.isPremium ? "dumbbell.fill" : "lock.fill")
                         .font(.system(size: 26, weight: .bold)).foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Iniciar sesión de gym")
                         .font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                    Text("La IA crea tu rutina personalizada")
+                    Text(entitlements.isPremium
+                         ? "La IA crea tu rutina personalizada"
+                         : "Parte de FitNow+ — tocá para ver el plan")
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.75))
                 }
                 Spacer()
-                Image(systemName: "plus.circle.fill")
+                Image(systemName: entitlements.isPremium ? "plus.circle.fill" : "chevron.right")
                     .font(.system(size: 24)).foregroundColor(.white.opacity(0.7))
             }
             .padding(22)
