@@ -59,7 +59,7 @@ largas gratis.
 
 - [x] Tabla `subscriptions` con soporte Apple y Google.
 - [x] Validación real del comprobante de StoreKit 2: cadena `x5c` verificada y
-      fijada contra la Apple Root CA - G3.
+      fijada contra la Apple Root CA - G3, que viene incluida en el repo.
 - [x] Validación de Play Billing contra la Play Developer API.
 - [x] Webhooks de renovación, baja y reembolso, idempotentes por id.
 - [x] `402 PREMIUM_REQUIRED` con la función bloqueada, para abrir el paywall.
@@ -69,24 +69,40 @@ largas gratis.
 
 ## Falta hacer a mano
 
-### 1. Variables de entorno del backend
+### 1. Qué necesita una clave para funcionar de verdad
+
+El backend arranca y responde con solo `DATABASE_URL` y `JWT_SECRET`. Pero varias
+integraciones degradan en silencio si les falta su clave, y una de ellas es
+justamente la función que se cobra.
+
+| Clave | Sin ella | ¿Bloquea el lanzamiento? |
+|---|---|---|
+| `OPENAI_API_KEY` | **El Coach IA, el análisis de corrida y los planes responden en modo stub**: texto armado, no IA real. Las respuestas traen `ai_mode: 'stub'`. | **Sí.** Es lo que se cobra en FitNow+. |
+| `STRIPE_SECRET_KEY` · `MERCADOPAGO_ACCESS_TOKEN` | No se pueden pagar las inscripciones a actividades. | **Sí**, es el corazón del plan gratis. |
+| `APNS_KEY_ID` · `APNS_TEAM_ID` · `APNS_AUTH_KEY` | No salen las notificaciones push. | No, pero la app las promete. |
+| `SMTP_*` | El link de recuperar contraseña se escribe en el log en vez de mandarse por mail. | No, pero deja gente afuera de su cuenta. |
+| `OSRM_BASE` | Usa el servidor demo público de OSRM: sin SLA y con límite de uso. Las rutas se van a cortar con tráfico real. | No para salir, sí para escalar. |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | No se validan compras de Android. | No: no hay app Android todavía. |
+
+Además, específicas de las suscripciones:
 
 ```bash
 APPLE_BUNDLE_ID=com.manuelcosovschi.FitNow   # el del target de Xcode
-APPLE_ROOT_CA_G3=<PEM>                       # apple.com/certificateauthority
 FREE_RUN_LIMIT_M=2000
 ALLOW_UNVERIFIED_RECEIPTS=false
 ```
 
-⚠️ **`APPLE_ROOT_CA_G3` es obligatoria en producción.** Sin ella el backend
-rechaza todos los canjes de compra: es a propósito, porque sin el certificado
-raíz no se puede probar que el comprobante lo firmó Apple.
+✅ **La raíz de Apple no hace falta configurarla.** Viene en el repo
+(`src/certs/AppleRootCA-G3.pem`): un certificado raíz es público —solo tiene la
+clave pública— así que va versionado y el backend valida compras apenas se
+despliega. `APPLE_ROOT_CA_G3` queda como override por si Apple la rota antes de
+2039.
 
 ⚠️ **`APPLE_BUNDLE_ID` tiene que ser idéntico al `PRODUCT_BUNDLE_IDENTIFIER`
 del target.** Ya está unificado en `com.manuelcosovschi.FitNow` — el deep link
 y `APNS_BUNDLE_ID` decían `com.fitnow.app`, lo que además rompía los envíos de
-push. Si algún día se cambia el bundle id del target, hay que actualizar los
-tres lugares a la vez.
+push y el login con Apple. Si algún día se cambia el bundle id del target, hay
+que actualizar los tres lugares a la vez.
 
 ### 2. App Store Connect
 
