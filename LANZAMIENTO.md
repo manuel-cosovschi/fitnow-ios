@@ -54,6 +54,8 @@ largas gratis.
 - [x] Bundle id unificado entre el target, el deep link y el backend.
 - [x] Tests del contrato con el backend: entitlement, catálogo de planes, claves
       del 402 y bloque de límite de la telemetría.
+- [x] Pantalla "Cómo cobrás" en el panel del proveedor, con la conexión de
+      MercadoPago y la distinción entre lo cobrado y lo que queda por retirar.
 
 ### Backend (fitnow-api)
 
@@ -64,6 +66,8 @@ largas gratis.
 - [x] Webhooks de renovación, baja y reembolso, idempotentes por id.
 - [x] `402 PREMIUM_REQUIRED` con la función bloqueada, para abrir el paywall.
 - [x] `DELETE /api/account/me`.
+- [x] Cobro directo al proveedor con split de MercadoPago, con el circuito de
+      saldo + CBU como respaldo para el que no conectó su cuenta.
 
 ---
 
@@ -79,6 +83,7 @@ justamente la función que se cobra.
 |---|---|---|
 | `OPENAI_API_KEY` | **El Coach IA, el análisis de corrida y los planes responden en modo stub**: texto armado, no IA real. Las respuestas traen `ai_mode: 'stub'`. | **Sí.** Es lo que se cobra en FitNow+. |
 | `STRIPE_SECRET_KEY` · `MERCADOPAGO_ACCESS_TOKEN` | No se pueden pagar las inscripciones a actividades. | **Sí**, es el corazón del plan gratis. |
+| `MERCADOPAGO_CLIENT_ID` · `MERCADOPAGO_CLIENT_SECRET` | Los proveedores no pueden conectar su cuenta: **todo lo que se cobre entra a la cuenta de FitNow** y hay que liquidarlo a mano por CBU. | No técnicamente, pero es el problema que resuelve el cobro directo. |
 | `APNS_KEY_ID` · `APNS_TEAM_ID` · `APNS_AUTH_KEY` | No salen las notificaciones push. | No, pero la app las promete. |
 | `SMTP_*` | El link de recuperar contraseña se escribe en el log en vez de mandarse por mail. | No, pero deja gente afuera de su cuenta. |
 | `OSRM_BASE` | Usa el servidor demo público de OSRM: sin SLA y con límite de uso. Las rutas se van a cortar con tráfico real. | No para salir, sí para escalar. |
@@ -104,7 +109,32 @@ y `APNS_BUNDLE_ID` decían `com.fitnow.app`, lo que además rompía los envíos 
 push y el login con Apple. Si algún día se cambia el bundle id del target, hay
 que actualizar los tres lugares a la vez.
 
-### 2. App Store Connect
+### 2. Cobro directo a los proveedores
+
+Hoy **todo lo que se cobra entra a la cuenta de FitNow** y hay que transferirle
+a cada proveedor a mano contra su CBU. Además de no escalar, hace que por esa
+cuenta pase el bruto de todos los proveedores y no solo la comisión, con lo que
+eso implica impositivamente.
+
+Con una aplicación de MercadoPago configurada, el proveedor conecta su cuenta
+desde la app y el cobro le entra directo, con la comisión descontada sola.
+
+- [ ] Crear la aplicación en <https://www.mercadopago.com.ar/developers>.
+- [ ] Cargar la **Redirect URI** exactamente igual que `MERCADOPAGO_REDIRECT_URI`:
+      `https://<API>/api/payments/mercadopago/oauth/callback`
+- [ ] Configurar `MERCADOPAGO_CLIENT_ID` y `MERCADOPAGO_CLIENT_SECRET`.
+- [ ] Definir `PLATFORM_COMMISSION_PCT` (hoy 10).
+- [ ] Probar el circuito completo con una cuenta de prueba: conectar, pagar una
+      inscripción, y verificar que el movimiento queda como **cobrado** y no
+      suma al saldo retirable.
+- [ ] Avisarles a los proveedores que ya están operando para que conecten su
+      cuenta. Mientras no lo hagan, siguen cobrando como hasta ahora.
+
+Conviene fijar `PAYMENTS_ENCRYPTION_KEY` en vez de dejar que se derive de
+`JWT_SECRET`: si algún día rotás el JWT sin haberla fijado, los proveedores
+tienen que volver a conectar su cuenta.
+
+### 3. App Store Connect
 
 - [ ] Crear la app con el bundle id definitivo.
 - [ ] Crear el grupo de suscripciones **FitNow Plus** con los dos productos:
@@ -127,7 +157,7 @@ que actualizar los tres lugares a la vez.
       que el plan gratis corre hasta 2 km a propósito.
 - [ ] Capturas: 6.9" y 6.5" como mínimo.
 
-### 3. Probar las compras en el simulador
+### 4. Probar las compras en el simulador
 
 El archivo `FitNow/FitNow.storekit` tiene los dos productos ya definidos, pero
 no está enganchado a ningún scheme (los schemes de este proyecto no están
@@ -142,7 +172,7 @@ de la configuración local no los firma Apple, así que el backend los va a
 marcar como `unverified`; funciona porque fuera de producción eso se acepta a
 propósito.
 
-### 4. Antes de subir el binario
+### 5. Antes de subir el binario
 
 - [ ] Subir `MARKETING_VERSION` y `CURRENT_PROJECT_VERSION` (hoy 1.0 / 1).
 - [ ] Probar la compra en sandbox de punta a punta: comprar → verificar que el
@@ -151,7 +181,7 @@ propósito.
       corrida se guarda cortada en 2 km.
 - [ ] Probar el borrado de cuenta.
 
-### 5. Play Store
+### 6. Play Store
 
 **No hay app Android todavía.** Los repos son `fitnow-api`, `fitnow-ios` y
 `fitnow-web`; `fitnow_app` está vacío. El backend ya quedó listo para cuando
