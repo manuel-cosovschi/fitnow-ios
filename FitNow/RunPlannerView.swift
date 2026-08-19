@@ -25,6 +25,8 @@ struct RunPlannerView: View {
     @State private var bag = Set<AnyCancellable>()
     @State private var appeared = false
     @State private var showReportSheet = false
+    @State private var paywallFeature: PremiumFeature?
+    @State private var entitlements = EntitlementsService.shared
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -95,11 +97,50 @@ struct RunPlannerView: View {
         .navigationBarTitleDisplayMode(.large)
         .onAppear {
             LocationService.shared.start()
+            clampDistanceToPlan()
             withAnimation(.spring(response: 0.55).delay(0.05)) { appeared = true }
         }
+        // Si la suscripción cambia con la pantalla abierta (recién comprada o
+        // vencida), el selector se reacomoda al plan nuevo.
+        .onChange(of: entitlements.runLimitMeters) { _, _ in clampDistanceToPlan() }
         .sheet(isPresented: $showReportSheet) {
             HazardReportSheet()
         }
+        .premiumPaywall(feature: $paywallFeature)
+    }
+
+    // MARK: - Tope del plan
+
+    /// Tope en km del plan actual, o nil si es premium.
+    private var limitKm: Double? { entitlements.runLimitKm }
+
+    /// El slider llega hasta donde llega el plan: no tiene sentido dejar elegir
+    /// una distancia que el backend va a rechazar.
+    private var distanceRange: ClosedRange<Double> {
+        guard let limit = limitKm else { return 2...100 }
+        // El tope lo fija el backend. El extremo inferior se calcula a partir de
+        // él para que el rango siga siendo válido aunque algún día baje de 1 km:
+        // un ClosedRange invertido revienta el Slider.
+        return min(1, limit / 2)...limit
+    }
+
+    private var distanceStep: Double { limitKm == nil ? 1 : 0.5 }
+
+    private var quickDistances: [Double] {
+        guard let limit = limitKm else { return [5, 10, 21, 42] }
+        return [1, limit / 2 + 0.5, limit].filter { $0 <= limit }
+    }
+
+    private func kmLabel(_ km: Double) -> String {
+        km == km.rounded() ? String(Int(km)) : String(format: "%.1f", km)
+    }
+
+    /// Encaja la distancia elegida dentro del rango del plan. Sin esto, alguien
+    /// que venía de premium con 21 km seleccionados vería el slider fuera de escala.
+    private func clampDistanceToPlan() {
+        let range = distanceRange
+        if distanceKm < range.lowerBound { distanceKm = range.lowerBound }
+        if distanceKm > range.upperBound { distanceKm = range.upperBound }
     }
 
     // MARK: - Distance Selector Card
@@ -115,7 +156,7 @@ struct RunPlannerView: View {
                         .textCase(.uppercase)
                         .tracking(0.5)
                     HStack(alignment: .lastTextBaseline, spacing: 4) {
-                        Text("\(Int(distanceKm))")
+                        Text(kmLabel(distanceKm))
                             .font(.custom("DM Serif Display", size: 52))
                             .foregroundStyle(FNGradient.run)
                         Text("km")
@@ -141,16 +182,16 @@ struct RunPlannerView: View {
 
             // Custom slider
             VStack(spacing: 8) {
-                Slider(value: $distanceKm, in: 2...100, step: 1)
+                Slider(value: $distanceKm, in: distanceRange, step: distanceStep)
                     .tint(.fnCyan)
                     .animation(.spring(response: 0.3), value: distanceKm)
 
                 HStack {
-                    Text("2 km")
+                    Text("\(kmLabel(distanceRange.lowerBound)) km")
                         .font(.system(size: 11))
                         .foregroundColor(.fnSlate.opacity(0.7))
                     Spacer()
-                    Text("100 km")
+                    Text("\(kmLabel(distanceRange.upperBound)) km")
                         .font(.system(size: 11))
                         .foregroundColor(.fnSlate.opacity(0.7))
                 }
@@ -158,24 +199,46 @@ struct RunPlannerView: View {
 
             // Quick distance buttons
             HStack(spacing: 8) {
-                ForEach([5, 10, 21, 42], id: \.self) { km in
+                ForEach(quickDistances, id: \.self) { km in
                     Button {
-                        withAnimation(.spring(response: 0.3)) { distanceKm = Double(km) }
+                        withAnimation(.spring(response: 0.3)) { distanceKm = km }
                     } label: {
-                        Text(km == 21 ? "21k" : km == 42 ? "42k" : "\(km)k")
+                        Text("\(kmLabel(km))k")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(Int(distanceKm) == km ? .white : .fnSlate)
+                            .foregroundColor(distanceKm == km ? .white : .fnSlate)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(
                                 Capsule()
-                                    .fill(Int(distanceKm) == km
+                                    .fill(distanceKm == km
                                           ? AnyShapeStyle(FNGradient.run)
                                           : AnyShapeStyle(Color.white.opacity(0.1)))
                             )
                     }
                     .buttonStyle(ScaleButtonStyle())
                 }
+            }
+
+            // Upsell del tope: solo aparece en el plan gratis.
+            if let limit = limitKm {
+                Button { paywallFeature = .runUnlimited } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "lock.open.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.fnPurple)
+                        Text("¿Corrés más de \(kmLabel(limit)) km? FitNow+ saca el tope")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.fnWhite)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.fnSlate)
+                    }
+                    .padding(12)
+                    .background(Color.fnPurple.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(ScaleButtonStyle())
             }
 
             // Profile selector: se manda al backend para ajustar los pesos del planner
@@ -354,7 +417,15 @@ struct RunPlannerView: View {
         APIClient.shared.requestPublisher("run/routes", method: "POST", body: data, authorized: true)
             .sink { completion in
                 self.generating = false
-                if case .failure(let e) = completion { self.error = e.localizedDescription }
+                if case .failure(let e) = completion {
+                    // 402: el backend rechazó la distancia por el plan. Se abre
+                    // el paywall en vez de mostrar un error suelto.
+                    if let api = e as? APIError, api.isPremiumRequired {
+                        self.paywallFeature = .runUnlimited
+                    } else {
+                        self.error = e.localizedDescription
+                    }
+                }
             } receiveValue: { (resp: RunRoutesResponse) in
                 withAnimation(.spring(response: 0.5)) { self.options = resp.items }
             }

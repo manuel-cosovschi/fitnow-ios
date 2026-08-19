@@ -7,17 +7,37 @@ import OSLog
 enum APIError: LocalizedError {
     case http(Int, String)
     case unauthorized
+    /// El backend respondió 402: la función pedida es de FitNow+.
+    /// `feature` es la clave que bloqueó (ai_coach, run_unlimited, …).
+    case premiumRequired(feature: String?, message: String)
     case badURL
     case noRefreshToken
 
     var errorDescription: String? {
         switch self {
-        case .http(let code, let body): return "HTTP \(code): \(body)"
-        case .unauthorized:             return "Sesión expirada. Por favor iniciá sesión nuevamente."
-        case .badURL:                   return "URL inválida."
-        case .noRefreshToken:           return "No hay token de renovación disponible."
+        case .http(let code, let body):     return "HTTP \(code): \(body)"
+        case .unauthorized:                 return "Sesión expirada. Por favor iniciá sesión nuevamente."
+        case .premiumRequired(_, let msg):  return msg
+        case .badURL:                       return "URL inválida."
+        case .noRefreshToken:               return "No hay token de renovación disponible."
         }
     }
+
+    /// Atajo para que las vistas abran el paywall en vez de mostrar un error.
+    var isPremiumRequired: Bool {
+        if case .premiumRequired = self { return true }
+        return false
+    }
+}
+
+// Cuerpo de error del backend: { "error": { "code", "message", "fields" } }
+private struct APIErrorEnvelope: Decodable {
+    struct Body: Decodable {
+        let code: String?
+        let message: String?
+        let fields: [String: String]?
+    }
+    let error: Body
 }
 
 // MARK: - Protocol
@@ -50,6 +70,10 @@ enum APIConfig {
 
 extension Notification.Name {
     static let sessionExpired = Notification.Name("FitNow.sessionExpired")
+    /// El backend rechazó algo por plan. La escucha el tab principal para abrir
+    /// el paywall aunque la pantalla que hizo el pedido no lo maneje.
+    /// userInfo["feature"] trae la clave de la función bloqueada.
+    static let premiumRequired = Notification.Name("FitNow.premiumRequired")
 }
 
 // MARK: - Logger (masks Authorization header)
@@ -190,6 +214,7 @@ final class APIClient: APIClientProtocol {
         guard (200..<300).contains(http.statusCode) else {
             let bodyText = String(data: data, encoding: .utf8) ?? ""
             if http.statusCode == 401 { throw APIError.unauthorized }
+            if http.statusCode == 402, let premium = Self.premiumError(from: data) { throw premium }
             throw APIError.http(http.statusCode, bodyText)
         }
 
@@ -199,6 +224,26 @@ final class APIClient: APIClientProtocol {
             log.error("Decode error \(path): \(error.localizedDescription)")
             throw error
         }
+    }
+
+    // Traduce un 402 del backend al error de paywall, con la función que se
+    // intentó usar para que la pantalla sepa qué ofrecer.
+    private static func premiumError(from data: Data) -> APIError? {
+        guard let envelope = try? JSONDecoder().decode(APIErrorEnvelope.self, from: data),
+              envelope.error.code == "PREMIUM_REQUIRED" else { return nil }
+
+        let feature = envelope.error.fields?["feature"]
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(
+                name: .premiumRequired, object: nil,
+                userInfo: feature.map { ["feature": $0] } ?? [:]
+            )
+        }
+
+        return .premiumRequired(
+            feature: feature,
+            message: envelope.error.message ?? "Esta función es parte de FitNow+."
+        )
     }
 
     // Arma el pedido HTTP (URL, método, headers) y le pega el token si hace falta.

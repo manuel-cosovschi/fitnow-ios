@@ -8,8 +8,28 @@ import Combine
 // Decodable wrapper for the session object returned by POST /run/sessions
 private struct RunSessionCreated: Decodable { let id: Int }
 
-// Decodable wrapper for POST /run/sessions/:id/points → { saved: N }
-private struct TelemetrySaved: Decodable { let saved: Int }
+// POST /run/sessions/:id/points → { saved: N, limit: {...} }
+private struct TelemetrySaved: Decodable {
+    let saved: Int
+    let limit: RunPlanLimit?
+}
+
+/// Estado del tope de distancia del plan, tal como lo informa el backend en
+/// cada push de telemetría y al cerrar la corrida.
+struct RunPlanLimit: Decodable {
+    let plan: String
+    let maxDistanceM: Int?
+    let distanceM: Int?
+    let remainingM: Int?
+    let reached: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case plan, reached
+        case maxDistanceM = "max_distance_m"
+        case distanceM    = "distance_m"
+        case remainingM   = "remaining_m"
+    }
+}
 
 @MainActor
 final class RunSessionTracker: ObservableObject {
@@ -26,6 +46,13 @@ final class RunSessionTracker: ObservableObject {
     /// Post-run AI analysis, fetched after the run is finalised.
     @Published private(set) var analysis: RunAnalysis?
     @Published private(set) var analyzing = false
+    /// El análisis con IA es de FitNow+: en el plan gratis se ofrece el upgrade
+    /// en vez de un error.
+    @Published private(set) var analysisLocked = false
+    /// Tope de distancia del plan (nil = sin tope) y si ya se alcanzó. Lo manda
+    /// el backend con cada lote de telemetría: es él quien lleva la cuenta.
+    @Published private(set) var planLimitM: Int?
+    @Published private(set) var planLimitReached = false
 
     // MARK: - Private state
     private var pendingPoints: [[String: Any]] = []
@@ -66,6 +93,8 @@ final class RunSessionTracker: ObservableObject {
         startRouteId   = routeId
         startOriginLat = originLat
         startOriginLng = originLng
+        planLimitReached = false
+        planLimitM = EntitlementsService.shared.runLimitMeters
 
         var body: [String: Any] = [
             "origin_lat": originLat,
@@ -125,6 +154,16 @@ final class RunSessionTracker: ObservableObject {
         if location.horizontalAccuracy > 0 { point["accuracy_m"] = location.horizontalAccuracy }
 
         pendingPoints.append(point)
+
+        // El backend es el que manda, pero esperar al próximo lote dejaría
+        // correr 100 m de más: en cuanto la cuenta local toca el tope se corta
+        // y se sube lo pendiente para que el servidor cierre la misma distancia.
+        if let limit = planLimitM, totalDistanceM >= Double(limit) {
+            planLimitReached = true
+            flush()
+            return
+        }
+
         if pendingPoints.count >= flushThreshold { flush() }
     }
 
@@ -161,9 +200,19 @@ final class RunSessionTracker: ObservableObject {
                                  authorized: true)
             .sink(
                 receiveCompletion: { _ in },
-                receiveValue: { (_: TelemetrySaved) in }
+                receiveValue: { [weak self] (resp: TelemetrySaved) in
+                    self?.applyLimit(resp.limit)
+                }
             )
             .store(in: &bag)
+    }
+
+    /// Adopta el tope que informa el backend. Cuando se alcanza, la vista de
+    /// navegación corta la corrida y ofrece FitNow+.
+    private func applyLimit(_ limit: RunPlanLimit?) {
+        guard let limit else { return }
+        planLimitM = limit.maxDistanceM
+        if limit.reached { planLimitReached = true }
     }
 
     /// Call when the user completes the run.
@@ -173,6 +222,7 @@ final class RunSessionTracker: ObservableObject {
         let started   = startedAt
         let end        = Date()
         analysis = nil
+        analysisLocked = false
         analyzing = true
 
         Task { @MainActor in
@@ -248,7 +298,13 @@ final class RunSessionTracker: ObservableObject {
                                  body: data,
                                  authorized: true)
             .sink(
-                receiveCompletion: { [weak self] _ in self?.analyzing = false },
+                receiveCompletion: { [weak self] completion in
+                    if case .failure(let error) = completion,
+                       let api = error as? APIError, api.isPremiumRequired {
+                        self?.analysisLocked = true
+                    }
+                    self?.analyzing = false
+                },
                 receiveValue: { [weak self] (a: RunAnalysis) in
                     self?.analysis = a
                     self?.analyzing = false

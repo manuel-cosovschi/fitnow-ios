@@ -8,6 +8,7 @@ struct CoachIAView: View {
     @State private var isStreaming = false
     @State private var streamingId: UUID?
     @State private var isLoadingHistory = true
+    @State private var paywallFeature: PremiumFeature?
     @FocusState private var inputFocused: Bool
 
     private let quickPrompts = [
@@ -18,7 +19,15 @@ struct CoachIAView: View {
         "¿Cuánto descanso necesito?",
     ]
 
+    // El Coach es parte de FitNow+: sin plan se muestra el candado en vez del chat.
     var body: some View {
+        PremiumGate(feature: .aiCoach) { chat }
+            .navigationTitle("Coach IA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.fnBg, for: .navigationBar)
+    }
+
+    private var chat: some View {
         ZStack {
             Color.fnBg.ignoresSafeArea()
 
@@ -28,12 +37,10 @@ struct CoachIAView: View {
                 inputBar
             }
         }
-        .navigationTitle("Coach IA")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color.fnBg, for: .navigationBar)
         .task {
             await loadHistory()
         }
+        .premiumPaywall(feature: $paywallFeature)
     }
 
     // MARK: - History
@@ -215,6 +222,13 @@ struct CoachIAView: View {
                     if let idx = messages.firstIndex(where: { $0.id == coachMsg.id }) {
                         messages[idx].text = "Estás enviando muchos mensajes seguidos. Esperá unos segundos y volvé a intentar."
                     }
+                    break
+                }
+                if chunk == "[PREMIUM_REQUIRED]" {
+                    if let idx = messages.firstIndex(where: { $0.id == coachMsg.id }) {
+                        messages[idx].text = "Tu suscripción a FitNow+ ya no está activa, así que el Coach dejó de responder."
+                    }
+                    paywallFeature = .aiCoach
                     break
                 }
                 if chunk == "[NETWORK_ERROR]" {

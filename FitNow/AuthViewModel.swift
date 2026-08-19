@@ -33,6 +33,7 @@ final class AuthViewModel: ObservableObject {
     init() {
         appleUserID = UserDefaults.standard.string(forKey: Self.appleUserKey)
         restoreSession()
+        if isAuthenticated { refreshEntitlement() }
         observeSessionExpiry()
         Task { await verifyAppleCredentialState() }
     }
@@ -214,6 +215,7 @@ final class AuthViewModel: ObservableObject {
         user           = nil
         isAuthenticated = false
         pendingTwoFactor = nil
+        Task { @MainActor in EntitlementsService.shared.reset() }
     }
 
     // MARK: - Private helpers
@@ -236,6 +238,7 @@ final class AuthViewModel: ObservableObject {
         save(user: u)
         user = u
         isAuthenticated = true
+        refreshEntitlement()
     }
 
     // Guarda la sesión (token + usuario) después de loguearte.
@@ -249,6 +252,13 @@ final class AuthViewModel: ObservableObject {
         save(user: u)
         user = u
         isAuthenticated = true
+        refreshEntitlement()
+    }
+
+    /// Relee el plan (free / FitNow+) apenas hay sesión: el gating de las
+    /// pantallas depende de esto.
+    private func refreshEntitlement() {
+        Task { await EntitlementsService.shared.refresh() }
     }
 
     // Guarda la sesión en el dispositivo.
@@ -263,6 +273,7 @@ final class AuthViewModel: ObservableObject {
         user            = nil
         isAuthenticated = false
         pendingTwoFactor = nil
+        Task { @MainActor in EntitlementsService.shared.reset() }
     }
 
     // Convierte un error técnico en un mensaje entendible.

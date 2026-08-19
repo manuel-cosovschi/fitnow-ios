@@ -46,6 +46,8 @@ struct RunNavigatorView: View {
     @State private var sessionEnded = false
     @State private var showAnalysis = false
     @State private var showReportSheet = false
+    // Aviso de tope del plan gratis: se muestra una sola vez por corrida.
+    @State private var showPlanLimitAlert = false
     // Zonas de riesgo cercanas en vivo: alimentan los indicadores de borde.
     // Vacío = ninguna zona a la vista.
     @State private var nearbyHazards: [NearbyHazard] = []
@@ -160,6 +162,32 @@ struct RunNavigatorView: View {
         .sheet(isPresented: $showReportSheet) {
             HazardReportSheet()
         }
+        // Al tocar el tope del plan gratis la corrida se cierra sola: seguir
+        // grabando sería mentirle al usuario, porque el backend ya no guarda
+        // más metros.
+        .onChange(of: tracker.planLimitReached) { _, reached in
+            guard reached, !sessionEnded else { return }
+            showPlanLimitAlert = true
+        }
+        .alert("Llegaste a los \(limitKmLabel) km", isPresented: $showPlanLimitAlert) {
+            Button("Guardar corrida") { endRunForPlanLimit() }
+        } message: {
+            Text("El plan gratis registra hasta \(limitKmLabel) km por salida. Guardamos tu corrida hasta acá; en el resumen podés ver FitNow+, que no tiene tope de distancia.")
+        }
+    }
+
+    /// Cierra la corrida en el tope del plan y abre el resumen.
+    private func endRunForPlanLimit() {
+        guard !sessionEnded else { return }
+        sessionEnded = true
+        tracker.finish()
+        showAnalysis = true
+    }
+
+    private var limitKmLabel: String {
+        let meters = tracker.planLimitM ?? EntitlementsService.shared.runLimitMeters ?? 2000
+        let km = Double(meters) / 1000
+        return km == km.rounded() ? String(Int(km)) : String(format: "%.1f", km)
     }
 
     // MARK: - Top HUD
@@ -1220,6 +1248,8 @@ struct RunAnalysisSheet: View {
                         Text("Analizando tu corrida…").foregroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if tracker.analysisLocked {
+                    analysisUpsell
                 } else {
                     VStack(spacing: 12) {
                         Image(systemName: "figure.run").font(.system(size: 44)).foregroundColor(.secondary)
@@ -1238,6 +1268,35 @@ struct RunAnalysisSheet: View {
                 }
             }
         }
+    }
+
+    /// El análisis con IA es de FitNow+: en vez de un error, se ofrece el plan.
+    private var analysisUpsell: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "waveform.path.ecg")
+                .font(.system(size: 44))
+                .foregroundColor(.fnPurple)
+            Text("¡Corrida guardada!")
+                .font(.headline)
+            Text("El análisis con IA —qué salió bien, dónde aflojaste el ritmo y cuánta carga venís acumulando— es parte de FitNow+.")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+
+            NavigationLink {
+                FitNowPlusView(triggeredBy: PremiumFeature.aiRunAnalysis.rawValue)
+            } label: {
+                Text("Ver FitNow+")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color.fnPurple))
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func content(_ a: RunAnalysis) -> some View {

@@ -57,8 +57,16 @@ final class StoreKitService {
             switch result {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
+                // El backend valida el comprobante contra Apple antes de
+                // habilitar nada: si eso falla, la compra no sirve todavía.
+                let synced = await EntitlementsService.shared.syncApplePurchase(verification)
                 await transaction.finish()
                 await refreshPurchaseStatus()
+                if !synced {
+                    purchaseError = "La compra se hizo pero no pudimos activarla. "
+                                  + "Probá con «Restaurar compras» en un momento."
+                    return false
+                }
                 return true
             case .userCancelled:
                 return false
@@ -79,9 +87,22 @@ final class StoreKitService {
     func restorePurchases() async {
         do {
             try await AppStore.sync()
+            await syncEntitlementsWithBackend()
             await refreshPurchaseStatus()
+            await EntitlementsService.shared.refresh()
         } catch {
             purchaseError = error.localizedDescription
+        }
+    }
+
+    /// Vuelve a mandar al backend las compras que Apple reconoce para esta
+    /// cuenta. Es lo que hace que una suscripción comprada en otro dispositivo
+    /// (o antes de reinstalar) recupere el plan premium.
+    func syncEntitlementsWithBackend() async {
+        for await result in Transaction.currentEntitlements {
+            guard let transaction = try? checkVerified(result),
+                  FNProductID.all.contains(transaction.productID) else { continue }
+            await EntitlementsService.shared.syncApplePurchase(result)
         }
     }
 
@@ -99,10 +120,14 @@ final class StoreKitService {
         isPlusActive = hasActive
     }
 
-    // Escucha las compras que llegan de Apple.
+    // Escucha las compras que llegan de Apple (renovaciones, compras hechas
+    // fuera de la app, Ask to Buy aprobado más tarde).
     private func listenForTransactions() async {
         for await result in Transaction.updates {
             guard let transaction = try? checkVerified(result) else { continue }
+            if FNProductID.all.contains(transaction.productID) {
+                await EntitlementsService.shared.syncApplePurchase(result)
+            }
             await transaction.finish()
             await refreshPurchaseStatus()
         }

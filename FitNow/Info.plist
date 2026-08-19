@@ -57,7 +57,7 @@
 				<string>fitnow</string>
 			</array>
 			<key>CFBundleURLName</key>
-			<string>com.fitnow.app</string>
+			<string>com.manuelcosovschi.FitNow</string>
 		</dict>
 	</array>
 </dict>

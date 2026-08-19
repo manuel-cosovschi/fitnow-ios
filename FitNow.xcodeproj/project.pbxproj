@@ -32,6 +32,10 @@
 		M6BB0001M6CC0001M6DD0001 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = M6AA0001M6BB0001M6CC0001 /* QRScannerView.swift */; };
 		M6BB0002M6CC0002M6DD0002 /* CheckInService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M6AA0002M6BB0002M6CC0002 /* CheckInService.swift */; };
 		M8BB0001M8CC0001M8DD0001 /* StoreKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M8AA0001M8BB0001M8CC0001 /* StoreKitService.swift */; };
+		PC0001PC0002PC0003 /* EntitlementsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0001PB0002PB0003 /* EntitlementsService.swift */; };
+		PZ0001PZ0002PZ0003 /* ProviderPayoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PY0001PY0002PY0003 /* ProviderPayoutsView.swift */; };
+		PC0011PC0012PC0013 /* PremiumGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0011PB0012PB0013 /* PremiumGate.swift */; };
+		PC0021PC0022PC0023 /* LegalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0021PB0022PB0023 /* LegalView.swift */; };
 		M8BB0002M8CC0002M8DD0002 /* ATTService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M8AA0002M8BB0002M8CC0002 /* ATTService.swift */; };
 		M8BB0003M8CC0003M8DD0003 /* FitNowPlusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = M8AA0003M8BB0003M8CC0003 /* FitNowPlusView.swift */; };
 		M9BB0001M9CC0001M9DD0001 /* WidgetDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M9AA0001M9BB0001M9CC0001 /* WidgetDataService.swift */; };
@@ -62,6 +66,7 @@
 		36820F302E82144200B51DAF /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36820F0D2E82144200B51DAF /* LocationService.swift */; };
 		36820F312E82144200B51DAF /* RunModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36820F122E82144200B51DAF /* RunModels.swift */; };
 		36820F352E82146300B51DAF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 36820F342E82146300B51DAF /* Assets.xcassets */; };
+		PR0001PR0002PR0003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PR0011PR0012PR0013 /* PrivacyInfo.xcprivacy */; };
 		AABB0022CCDD0022EEFF0022 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB0011CCDD0011EEFF0011 /* DesignSystem.swift */; };
 		BBCC0022DDEE0022FFAA0022 /* RunSessionTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCC0011DDEE0011FFAA0011 /* RunSessionTracker.swift */; };
 		CC220011DD330011EE440011 /* FavoritesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC110011DD220011EE330011 /* FavoritesService.swift */; };
@@ -134,6 +139,10 @@
 		M6AA0001M6BB0001M6CC0001 /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
 		M6AA0002M6BB0002M6CC0002 /* CheckInService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInService.swift; sourceTree = "<group>"; };
 		M8AA0001M8BB0001M8CC0001 /* StoreKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitService.swift; sourceTree = "<group>"; };
+		PB0001PB0002PB0003 /* EntitlementsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementsService.swift; sourceTree = "<group>"; };
+		PY0001PY0002PY0003 /* ProviderPayoutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderPayoutsView.swift; sourceTree = "<group>"; };
+		PB0011PB0012PB0013 /* PremiumGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumGate.swift; sourceTree = "<group>"; };
+		PB0021PB0022PB0023 /* LegalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalView.swift; sourceTree = "<group>"; };
 		M8AA0002M8BB0002M8CC0002 /* ATTService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ATTService.swift; sourceTree = "<group>"; };
 		M8AA0003M8BB0003M8CC0003 /* FitNowPlusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitNowPlusView.swift; sourceTree = "<group>"; };
 		M9AA0001M9BB0001M9CC0001 /* WidgetDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataService.swift; sourceTree = "<group>"; };
@@ -162,6 +171,7 @@
 		36820F162E82144200B51DAF /* RunRoutePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunRoutePreviewView.swift; sourceTree = "<group>"; };
 		36820F172E82144200B51DAF /* TrainerBookingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerBookingsView.swift; sourceTree = "<group>"; };
 		36820F342E82146300B51DAF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		PR0011PR0012PR0013 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AABB0011CCDD0011EEFF0011 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		BBCC0011DDEE0011FFAA0011 /* RunSessionTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunSessionTracker.swift; sourceTree = "<group>"; };
 		CC110011DD220011EE330011 /* FavoritesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesService.swift; sourceTree = "<group>"; };
@@ -278,6 +288,10 @@
 				M8AA0001M8BB0001M8CC0001 /* StoreKitService.swift */,
 				M8AA0002M8BB0002M8CC0002 /* ATTService.swift */,
 				M8AA0003M8BB0003M8CC0003 /* FitNowPlusView.swift */,
+				PB0001PB0002PB0003 /* EntitlementsService.swift */,
+				PY0001PY0002PY0003 /* ProviderPayoutsView.swift */,
+				PB0011PB0012PB0013 /* PremiumGate.swift */,
+				PB0021PB0022PB0023 /* LegalView.swift */,
 				M9AA0001M9BB0001M9CC0001 /* WidgetDataService.swift */,
 				M9AA0002M9BB0002M9CC0002 /* FitNowAppIntents.swift */,
 				MAAA0001MAAA0002MAAA0003 /* CoachIAService.swift */,
@@ -292,6 +306,7 @@
 				FA0010000000000000000001 /* HazardReportSheet.swift */,
 				36820F0A2E82144200B51DAF /* HomeView.swift */,
 				36820F0B2E82144200B51DAF /* Info.plist */,
+				PR0011PR0012PR0013 /* PrivacyInfo.xcprivacy */,
 				36820F0C2E82144200B51DAF /* KeychainService.swift */,
 				36820F0D2E82144200B51DAF /* LocationService.swift */,
 				36820F0E2E82144200B51DAF /* LoginView.swift */,
@@ -465,6 +480,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				36820F352E82146300B51DAF /* Assets.xcassets in Resources */,
+				PR0001PR0002PR0003 /* PrivacyInfo.xcprivacy in Resources */,
 				FF000001FF000001FF000001 /* DMSerifDisplay-Regular.ttf in Resources */,
 				FF000002FF000002FF000002 /* JetBrainsMono-Regular.ttf in Resources */,
 				FF000003FF000003FF000003 /* JetBrainsMono-Medium.ttf in Resources */,
@@ -515,6 +531,10 @@
 				M8BB0001M8CC0001M8DD0001 /* StoreKitService.swift in Sources */,
 				M8BB0002M8CC0002M8DD0002 /* ATTService.swift in Sources */,
 				M8BB0003M8CC0003M8DD0003 /* FitNowPlusView.swift in Sources */,
+				PC0001PC0002PC0003 /* EntitlementsService.swift in Sources */,
+				PZ0001PZ0002PZ0003 /* ProviderPayoutsView.swift in Sources */,
+				PC0011PC0012PC0013 /* PremiumGate.swift in Sources */,
+				PC0021PC0022PC0023 /* LegalView.swift in Sources */,
 				M9BB0001M9CC0001M9DD0001 /* WidgetDataService.swift in Sources */,
 				M9BB0002M9CC0002M9DD0002 /* FitNowAppIntents.swift in Sources */,
 				MAABB0001MACC0001MADD0001 /* CoachIAService.swift in Sources */,
@@ -725,8 +745,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FitNow/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Usamos tu ubicación para guiarte en tus rutas y navegación en tiempo real.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -768,8 +787,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FitNow/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Usamos tu ubicación para guiarte en tus rutas y navegación en tiempo real.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
