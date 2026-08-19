@@ -14,6 +14,10 @@ struct ProviderBalance: Decodable {
     let withdrawn_or_pending: Double
     let movements: Int
     let commission_pct: Double
+    /// Lo que ya entró a la cuenta de MercadoPago del proveedor. No es saldo:
+    /// esa plata ya la tiene, no hay nada que retirar.
+    let direct_total: Double?
+    let direct_movements: Int?
 }
 
 struct ProviderLedgerEntry: Identifiable, Decodable {
@@ -23,6 +27,10 @@ struct ProviderLedgerEntry: Identifiable, Decodable {
     let amount: String?
     let description: String?
     let created_at: String?
+    /// 'direct' = ya lo cobró en su cuenta · 'platform' = se lo debe FitNow.
+    let settlement: String?
+
+    var wasPaidDirectly: Bool { settlement == "direct" }
 }
 
 struct ProviderWithdrawal: Identifiable, Decodable {
@@ -128,6 +136,21 @@ struct ProviderBalanceView: View {
                 miniStat(money(vm.balance?.commission_total), "Comisión (\(Int(vm.balance?.commission_pct ?? 10)) %)")
                 miniStat(money(vm.balance?.withdrawn_or_pending), "Retirado")
             }
+
+            // Si conectó su MercadoPago, la mayor parte de lo que vendió ya la
+            // tiene: mostrarla acá evita que crea que se le está reteniendo.
+            if let direct = vm.balance?.direct_total, direct > 0 {
+                Divider().overlay(Color.white.opacity(0.25))
+                HStack(spacing: 8) {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white.opacity(0.85))
+                    Text("\(money(direct)) ya entraron directo a tu MercadoPago")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
@@ -179,9 +202,17 @@ struct ProviderBalanceView: View {
                             .font(.system(size: 11)).foregroundColor(.fnSlate)
                     }
                     Spacer()
-                    Text("+\(money(Double(m.amount ?? "")))")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(.fnGreen)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("+\(money(Double(m.amount ?? "")))")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .foregroundColor(.fnGreen)
+                        Text(m.wasPaidDirectly ? "cobrado" : "a retirar")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(m.wasPaidDirectly ? .fnGreen : .fnAmber)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background((m.wasPaidDirectly ? Color.fnGreen : Color.fnAmber).opacity(0.14),
+                                        in: Capsule())
+                    }
                 }
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color.fnSurface))

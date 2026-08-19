@@ -33,6 +33,7 @@
 		M6BB0002M6CC0002M6DD0002 /* CheckInService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M6AA0002M6BB0002M6CC0002 /* CheckInService.swift */; };
 		M8BB0001M8CC0001M8DD0001 /* StoreKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M8AA0001M8BB0001M8CC0001 /* StoreKitService.swift */; };
 		PC0001PC0002PC0003 /* EntitlementsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0001PB0002PB0003 /* EntitlementsService.swift */; };
+		PZ0001PZ0002PZ0003 /* ProviderPayoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PY0001PY0002PY0003 /* ProviderPayoutsView.swift */; };
 		PC0011PC0012PC0013 /* PremiumGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0011PB0012PB0013 /* PremiumGate.swift */; };
 		PC0021PC0022PC0023 /* LegalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PB0021PB0022PB0023 /* LegalView.swift */; };
 		M8BB0002M8CC0002M8DD0002 /* ATTService.swift in Sources */ = {isa = PBXBuildFile; fileRef = M8AA0002M8BB0002M8CC0002 /* ATTService.swift */; };
@@ -139,6 +140,7 @@
 		M6AA0002M6BB0002M6CC0002 /* CheckInService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInService.swift; sourceTree = "<group>"; };
 		M8AA0001M8BB0001M8CC0001 /* StoreKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitService.swift; sourceTree = "<group>"; };
 		PB0001PB0002PB0003 /* EntitlementsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementsService.swift; sourceTree = "<group>"; };
+		PY0001PY0002PY0003 /* ProviderPayoutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderPayoutsView.swift; sourceTree = "<group>"; };
 		PB0011PB0012PB0013 /* PremiumGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumGate.swift; sourceTree = "<group>"; };
 		PB0021PB0022PB0023 /* LegalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalView.swift; sourceTree = "<group>"; };
 		M8AA0002M8BB0002M8CC0002 /* ATTService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ATTService.swift; sourceTree = "<group>"; };
@@ -287,6 +289,7 @@
 				M8AA0002M8BB0002M8CC0002 /* ATTService.swift */,
 				M8AA0003M8BB0003M8CC0003 /* FitNowPlusView.swift */,
 				PB0001PB0002PB0003 /* EntitlementsService.swift */,
+				PY0001PY0002PY0003 /* ProviderPayoutsView.swift */,
 				PB0011PB0012PB0013 /* PremiumGate.swift */,
 				PB0021PB0022PB0023 /* LegalView.swift */,
 				M9AA0001M9BB0001M9CC0001 /* WidgetDataService.swift */,
@@ -529,6 +532,7 @@
 				M8BB0002M8CC0002M8DD0002 /* ATTService.swift in Sources */,
 				M8BB0003M8CC0003M8DD0003 /* FitNowPlusView.swift in Sources */,
 				PC0001PC0002PC0003 /* EntitlementsService.swift in Sources */,
+				PZ0001PZ0002PZ0003 /* ProviderPayoutsView.swift in Sources */,
 				PC0011PC0012PC0013 /* PremiumGate.swift in Sources */,
 				PC0021PC0022PC0023 /* LegalView.swift in Sources */,
 				M9BB0001M9CC0001M9DD0001 /* WidgetDataService.swift in Sources */,

@@ -11,6 +11,8 @@ enum DeepLink: Equatable {
     case enrollment(id: Int)
     case profile
     case run
+    /// Volvió del OAuth de MercadoPago. `ok` dice si la cuenta quedó conectada.
+    case payoutAccount(ok: Bool)
 
     // MARK: - Parser
 
@@ -48,6 +50,8 @@ enum DeepLink: Equatable {
             return .profile
         case "run", "fitnow.app/run":
             return .run
+        case "mp-connected", "fitnow.app/mp-connected":
+            return .payoutAccount(ok: q("status") == "ok")
         default: break
         }
         return nil
@@ -72,6 +76,13 @@ final class DeepLinkHandler {
     // Called from FitNowApp.onOpenURL / onContinueUserActivity
     func handle(url: URL) {
         guard let link = DeepLink.from(url: url) else { return }
+
+        // La conexión de la cuenta de cobro no navega a ningún lado: la pantalla
+        // que la disparó ya está abierta y solo necesita releer el estado.
+        if case .payoutAccount = link {
+            NotificationCenter.default.post(name: .payoutAccountChanged, object: nil)
+            return
+        }
         pendingLink = link
     }
 

@@ -114,6 +114,7 @@ private struct ProviderHomeTab: View {
             VStack(spacing: 20) {
                 headerCard
                 statsGrid
+                payoutsLinkCard
                 balanceLinkCard
                 if !vm.activities.isEmpty {
                     activitySummarySection
@@ -155,6 +156,39 @@ private struct ProviderHomeTab: View {
             }
             .padding(18)
         }
+    }
+
+    // Acceso a cómo cobra el proveedor: directo a su MercadoPago o con retiro.
+    private var payoutsLinkCard: some View {
+        NavigationLink {
+            ProviderPayoutsView()
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(FNGradient.success)
+                        .frame(width: 44, height: 44)
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cómo cobrás")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Conectá tu MercadoPago y cobrá directo")
+                        .font(.system(size: 12))
+                        .foregroundColor(.fnSlate)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.fnSlate)
+            }
+            .padding(16)
+            .background(Color.fnSurface, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(ScaleButtonStyle())
     }
 
     // Acceso al saldo acreditado por inscripciones pagadas y a los retiros.
